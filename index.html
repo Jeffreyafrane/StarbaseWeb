@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Starbase</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-outer:   #0b0f17;
+      --bg-sidebar: #121826;
+      --bg-content: #121826;
+      --border:     #1e293b;
+      --nav-active: #1f2a44;
+      --elevated:   #1a2233;
+      --text:       #f8fafc;
+      --text-2:     #cbd5e1;
+      --text-muted: #7a8a99;
+      --purple:     #744181;
+      --purple-h:   #8650a0;
+      --blue:       #4263eb;
+      --blue-h:     #3b5bd9;
+      --green:      #22c55e;
+      --red:        #ef4444;
+      --amber:      #f59e0b;
+      --modal-bg:   #1a2736;
+      --step-on:    #6271ff;
+      --step-off:   rgba(255,255,255,0.10);
+      --inp:        rgba(255,255,255,0.06);
+      --inp-b:      rgba(255,255,255,0.11);
+      --inp-focus:  rgba(255,255,255,0.26);
+    }
+
+    html, body {
+      height: 100%; margin: 0; padding: 0;
+      background: var(--bg-outer);
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* ── APP WINDOW ─────────────────────────── */
+    .app {
+      width: 100%; height: 100%;
+      background: var(--bg-outer);
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+
+    /* ── TITLE BAR ──────────────────────────── */
+    .tbar {
+      height: 48px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; background: var(--bg-outer); position: relative; z-index: 5;
+    }
+    .traffic { display: flex; gap: 8px; }
+    .tc { width: 12px; height: 12px; border-radius: 50%; border: .5px solid rgba(0,0,0,.2); }
+    .tc.r { background: #ff5f57; } .tc.y { background: #febc2e; } .tc.g { background: #28c840; }
+    .search-bar {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09);
+      border-radius: 5px; padding: 0 14px; height: 30px;
+      width: clamp(160px, 30vw, 320px);
+      color: rgba(255,255,255,.45); font-size: 13px; overflow: hidden;
+    }
+    .nav-arrows { display: flex; }
+    .nav-btn { width: 32px; height: 32px; background: none; border: none; cursor: pointer; color: rgba(255,255,255,.4); font-size: 18px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: background .15s; }
+    .nav-btn:hover { background: rgba(255,255,255,.07); }
+    .sb-dots { display: flex; gap: 5px; }
+    .sb-dot { width: 8px; height: 8px; border-radius: 50%; background: #28c840; }
+    .sb-dot:nth-child(2){opacity:.65} .sb-dot:nth-child(3){opacity:.35} .sb-dot:nth-child(4){opacity:.15}
+
+    /* ── BODY ───────────────────────────────── */
+    .app-body { flex: 1; display: flex; overflow: hidden; padding: 0 10px 10px 0; }
+
+    /* ── ICON STRIP ─────────────────────────── */
+    .istrip {
+      width: 74px; flex-shrink: 0;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: space-between; padding: 8px 0 26px;
+    }
+    .is-top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .is-bot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .is-logo { width: 54px; height: 54px; border-radius: 14px; background: linear-gradient(135deg,#2a4555,#1a3040); display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 4px; }
+    .is-nav { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 64px; padding: 7px 4px; border-radius: 14px; cursor: pointer; transition: background .15s; }
+    .is-nav:hover { background: rgba(255,255,255,.05); }
+    .is-nav-ico { font-size: 18px; opacity: .65; }
+    .is-nav-lbl { font-size: 10.5px; color: var(--text-2); font-weight: 600; }
+    .is-btn { width: 46px; height: 46px; border-radius: 13px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 20px; transition: background .15s; }
+    .is-btn:hover { background: rgba(255,255,255,.07); }
+    .is-avatar { width: 46px; height: 46px; border-radius: 13px; overflow: hidden; background: #2a4030; }
+    .is-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* ── MAIN PANEL ─────────────────────────── */
+    .main-panel {
+      flex: 1; background: var(--bg-content);
+      border: 2px solid var(--border); border-radius: 10px;
+      display: flex; overflow: hidden;
+    }
+
+    /* ── SIDEBAR ────────────────────────────── */
+    .sidebar {
+      width: 220px; flex-shrink: 0; background: var(--bg-sidebar);
+      border-radius: 10px 0 0 10px; padding: 18px 0; display: flex; flex-direction: column;
+    }
+    .sb-header { display: flex; align-items: center; justify-content: space-between; padding: 0 18px 14px; }
+    .sb-title { font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -.3px; }
+    .new-btn { background: var(--elevated); border: none; border-radius: 6px; padding: 4px 9px; color: var(--text-2); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 4px; }
+    .new-btn:hover { background: #2d3f49; }
+    .sb-nav { padding: 2px 8px; display: flex; flex-direction: column; gap: 2px; }
+    .nav-item { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 500; color: var(--text-2); cursor: pointer; transition: background .15s; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .nav-item:hover { background: rgba(255,255,255,.04); }
+    .nav-item.active { background: var(--nav-active); color: var(--text); }
+    .nav-item svg { opacity: .6; flex-shrink: 0; }
+    .nav-item.active svg { opacity: 1; }
+
+    .v-div { width: 1px; background: rgba(255,255,255,.05); flex-shrink: 0; }
+
+    /* ── CONTENT AREA ───────────────────────── */
+    .content { flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+    /* ── EMPTY STATE ────────────────────────── */
+    #view-empty {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      border-radius: 0 8px 8px 0; overflow: hidden;
+    }
+    .hero-bg { position: absolute; inset: 0; background-image: url('https://www.figma.com/api/mcp/asset/72cd80df-3417-4223-afb5-bcee98e08d22'); background-size: cover; background-position: center 10%; }
+    .hero-grad { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(32,34,38,.8) 0%, rgba(32,34,38,.35) 48%, rgba(32,34,38,1) 85%); }
+    .hero-body { position: absolute; bottom: 0; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; padding: 0 40px 44px; gap: 16px; text-align: center; }
+    .hero-title { font-size: clamp(24px, 5vw, 40px); font-weight: 800; color: var(--text); letter-spacing: -1.5px; line-height: 1.1; word-break: break-word; }
+    .hero-sub { font-size: clamp(13px, 2vw, 16px); color: var(--text-2); line-height: 1.55; max-width: 400px; word-break: break-word; }
+    .cta { background: var(--purple); border: none; border-radius: 10px; padding: 11px 22px; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; transition: background .15s, box-shadow .15s; letter-spacing: -.2px; }
+    .cta:hover { background: var(--purple-h); box-shadow: 0 4px 18px rgba(116,65,129,.4); }
+
+    /* ── AGENT DASHBOARD ────────────────────── */
+    #view-dashboard {
+      position: absolute; inset: 0; overflow-y: auto;
+      background: #121826; display: none; flex-direction: column;
+      border-radius: 0 8px 8px 0;
+    }
+    #view-dashboard::-webkit-scrollbar { width: 5px; }
+    #view-dashboard::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 3px; }
+    #view-dashboard.show { display: flex; }
+
+    /* Hero */
+    .dash-hero-img {
+      position: relative; flex-shrink: 0; height: 260px; overflow: hidden;
+    }
+    .dash-hero-img .hero-bg { background-image: url('https://www.figma.com/api/mcp/asset/b1b95a56-2436-43d2-be69-ac2ea45dedf1'); background-size: cover; background-position: center; }
+    .dash-hero-img .hero-grad { background: linear-gradient(180deg, rgba(18,24,38,.85) 0%, rgba(18,24,38,.5) 58%, #121826 100%); }
+    .dash-hero-toprow { position: absolute; top: 16px; right: 20px; display: flex; align-items: center; gap: 10px; }
+    .deployed-badge { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #94a3b8; color: #fff; font-size: 15px; font-weight: 500; padding: 7px 18px; border-radius: 10px; letter-spacing: -.3px; }
+    .dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .kebab-btn { width: 38px; height: 38px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted); font-size: 17px; letter-spacing: 2px; position: relative; }
+    .kebab-btn:hover { background: rgba(255,255,255,.1); }
+
+    /* Dropdown */
+    .dropdown-menu {
+      position: absolute; top: calc(100% + 6px); right: 0;
+      background: #121826; border: 1px solid #4d5d80; border-radius: 7px;
+      min-width: 160px; z-index: 100; display: none; flex-direction: column;
+      box-shadow: 0 8px 24px rgba(0,0,0,.5);
+    }
+    .dropdown-menu.open { display: flex; }
+    .dd-item { display: flex; align-items: center; gap: 7px; padding: 6px 12px; font-size: 12px; font-weight: 500; color: #f9f9f9; cursor: pointer; border-radius: 5px; transition: background .12s; }
+    .dd-item:hover { background: rgba(255,255,255,.06); }
+    .dd-item.danger { color: #ff2329; }
+    .dd-sep { height: 1px; background: rgba(255,255,255,.06); margin: 2px 0; }
+
+    /* Hero agent info */
+    .dash-hero-info { position: absolute; bottom: 20px; left: 40px; right: 40px; }
+    .dash-agent-row { display: flex; align-items: flex-end; gap: 14px; }
+    .dash-agent-avatar { width: 58px; height: 58px; border-radius: 10px; overflow: hidden; flex-shrink: 0; background: #1a2233; }
+    .dash-agent-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .dash-agent-meta { flex: 1; min-width: 0; }
+    .dash-agent-name { font-size: clamp(22px, 3vw, 40px); font-weight: 700; color: var(--text); letter-spacing: -1.5px; line-height: 1.1; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dash-agent-desc { font-size: 15px; color: var(--text-2); line-height: 1.4; margin-bottom: 12px; overflow-wrap: break-word; word-break: break-word; letter-spacing: -.3px; }
+    .dash-tags { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .dtag { font-size: 12px; color: #94a3b8; background: #1a2233; padding: 3px 14px; border-radius: 100px; }
+    .dash-updated { font-size: 12px; color: #94a3b8; margin-left: 2px; }
+
+    /* Tab pills */
+    .dash-tabs { display: flex; padding: 18px 37px 0; }
+    .dash-tab-pills { background: #1a2233; border-radius: 10px; padding: 8px; display: flex; gap: 0; }
+    .dtab { padding: 5px 27px; font-size: 18px; font-weight: 600; cursor: pointer; color: #94a3b8; border-radius: 10px; transition: all .15s; }
+    .dtab.on { background: #1f2a44; color: var(--text); }
+    .dtab-c { display: none; padding: 20px 37px 30px; }
+    .dtab-c.on { display: block; }
+
+    /* Content cards */
+    .dash-card { background: #1a2233; border-radius: 10px; margin-bottom: 20px; }
+    .dash-card-body { padding: 18px 24px; }
+    .dash-card-title { font-size: 20px; font-weight: 500; color: var(--text); letter-spacing: -.8px; margin-bottom: 14px; line-height: 1.45; }
+    .dash-card-text { font-size: 18px; font-weight: 500; color: var(--text-2); letter-spacing: -.6px; line-height: 1.55; }
+
+    /* Workflow graph */
+    .wf-wrap { overflow-x: auto; padding: 30px 40px; }
+    .wf-graph { display: flex; align-items: center; gap: 0; min-width: max-content; }
+    .wf-col { display: flex; flex-direction: column; gap: 55px; }
+    .wf-node { background: transparent; border: 1px solid #334155; border-radius: 11px; padding: 14px 24px; font-size: 14px; font-weight: 600; color: var(--text); min-width: 130px; text-align: center; white-space: nowrap; }
+    .wf-arrow { width: 50px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 16px; }
+    .wf-multi { display: flex; flex-direction: column; gap: 55px; }
+
+    .secrets-list { display: flex; flex-direction: column; gap: 6px; }
+    .secret-row { display: flex; justify-content: space-between; align-items: center; background: var(--inp); border: 1px solid var(--inp-b); border-radius: 8px; padding: 10px 14px; }
+    .sk { font-family: monospace; font-size: 12px; color: var(--text-2); }
+    .sv { font-family: monospace; font-size: 11px; color: var(--text-muted); }
+
+    /* ── EDIT AGENT MODAL ───────────────────── */
+    #editAgentOverlay {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(11,18,32,.6); backdrop-filter: blur(2px);
+      display: none; align-items: center; justify-content: center;
+    }
+    #editAgentOverlay.open { display: flex; }
+    .edit-agent-modal {
+      background: #1e2940; border: 1px solid #334460; border-radius: 14px;
+      width: min(700px, 92vw); max-height: 90vh; overflow-y: auto;
+      padding: 28px; display: flex; flex-direction: column; gap: 20px;
+      box-shadow: 0 20px 60px rgba(3,5,13,.55);
+      animation: mIn .22s ease;
+    }
+    .edit-agent-modal::-webkit-scrollbar { width: 4px; }
+    .edit-agent-modal::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 2px; }
+    .ea-hdr-title { font-size: 22px; font-weight: 600; color: var(--text); letter-spacing: -.8px; margin-bottom: 4px; }
+    .ea-hdr-sub { font-size: 14px; color: #94a3b8; letter-spacing: -.4px; }
+    .ea-field { display: flex; flex-direction: column; gap: 6px; }
+    .ea-label { font-size: 13px; font-weight: 600; color: var(--text-2); letter-spacing: -.4px; }
+    .ea-hint { font-size: 12px; color: #546178; letter-spacing: -.3px; }
+    .ea-input { width: 100%; background: #162236; border: 1px solid #283755; border-radius: 10px; padding: 12px 16px; color: var(--text); font-size: 14px; font-family: inherit; outline: none; transition: border-color .15s; }
+    .ea-input:focus { border-color: rgba(255,255,255,.3); }
+    .ea-input::placeholder { color: #546178; }
+    .ea-textarea { width: 100%; background: #162236; border: 1px solid #283755; border-radius: 10px; padding: 14px 16px; color: var(--text); font-size: 14px; font-family: inherit; outline: none; resize: vertical; min-height: 100px; line-height: 1.5; transition: border-color .15s; }
+    .ea-textarea:focus { border-color: rgba(255,255,255,.3); }
+    .ea-catrow { display: flex; align-items: center; gap: 24px; }
+    .ea-cat-btn { background: #162236; border: 1px solid #283755; border-radius: 8px; padding: 8px 14px; color: #546178; font-size: 13px; cursor: pointer; font-family: inherit; }
+    .ea-share-row { display: flex; align-items: center; gap: 10px; color: #94a3b8; font-size: 13px; }
+    .ea-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ea-chip { background: #161b2b; border: 1px solid #283755; border-radius: 11px; padding: 8px 10px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
+    .ea-chip-x { color: var(--text-muted); cursor: pointer; font-size: 10px; }
+    .ea-footer { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.06); }
+    .ea-cancel { background: none; border: 1px solid #334460; color: var(--text-2); padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .ea-save { background: #4c6fff; border: none; color: #fff; padding: 9px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .ea-save:hover { background: #3d5be0; }
+
+    /* ── EDIT SPEC PANEL ────────────────────── */
+    #editSpecPanel {
+      position: fixed; bottom: -100%; left: 0; right: 0; z-index: 300;
+      background: #1e2940; border-top: 1px solid #334460;
+      border-radius: 10px 10px 0 0; height: 75vh;
+      display: flex; flex-direction: column;
+      box-shadow: 0 -20px 30px rgba(0,0,0,.25);
+      transition: bottom .3s cubic-bezier(.4,0,.2,1);
+    }
+    #editSpecPanel.open { bottom: 0; }
+    .esp-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 24px; flex-shrink: 0; }
+    .esp-title { font-size: 20px; font-weight: 500; color: var(--text); letter-spacing: -.8px; }
+    .esp-sub { font-size: 15px; color: #546178; letter-spacing: -.6px; margin-top: 4px; }
+    .esp-btns { display: flex; gap: 10px; flex-shrink: 0; }
+    .esp-cancel { background: none; border: 1px solid #334460; color: var(--text-2); padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .esp-generate { background: #4c6fff; border: none; color: #fff; padding: 9px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .esp-generate:hover { background: #3d5be0; }
+    .esp-editor-wrap { flex: 1; padding: 0 24px 24px; overflow: hidden; position: relative; }
+    .esp-editor { width: 100%; height: 100%; background: #162236; border: 1px solid #283755; border-radius: 10px; padding: 16px; color: var(--text); font-size: 15px; font-family: inherit; resize: none; outline: none; overflow-y: auto; line-height: 1.7; }
+    .esp-editor::-webkit-scrollbar { width: 4px; }
+    .esp-editor::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 2px; }
+    .esp-toolbar { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); background: #2e3a55; border: 1px solid #4e5b76; border-radius: 16px; padding: 12px 22px; display: flex; align-items: center; gap: 18px; box-shadow: 0 0 30px rgba(0,0,0,.1); white-space: nowrap; }
+    .esp-tb-btn { font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer; transition: color .15s; }
+    .esp-tb-btn:hover { color: var(--text); }
+    .esp-tb-sep { width: 1px; height: 20px; background: rgba(255,255,255,.15); }
+
+    /* ── PROGRESS LOGS PANEL ────────────────── */
+    #progressPanel {
+      position: fixed; top: 64px; right: 20px; z-index: 250;
+      background: #1e2940; border-radius: 20px; width: 500px;
+      padding: 20px; display: none; flex-direction: column; gap: 30px;
+      box-shadow: 0 0 3px rgba(0,0,0,.17);
+      animation: mIn .22s ease;
+    }
+    #progressPanel.open { display: flex; }
+    .pp-header { display: flex; align-items: center; justify-content: space-between; }
+    .pp-title { font-size: 22px; font-weight: 600; color: var(--text); letter-spacing: -.8px; }
+    .pp-close { width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.1); border: none; color: var(--text-2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .pp-task { display: flex; flex-direction: column; gap: 14px; }
+    .pp-task-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+    .pp-task-info { flex: 1; min-width: 0; }
+    .pp-task-name { font-size: 16px; font-weight: 600; color: var(--text); letter-spacing: -.64px; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pp-task-desc { font-size: 12px; color: var(--text-2); letter-spacing: -.48px; line-height: 1.45; }
+    .pp-view-btn { background: #283755; border: none; color: #fff; padding: 8px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; flex-shrink: 0; }
+    .pp-steps { background: #121a2b; border: 1px solid #1e3150; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+    .pp-step { display: flex; align-items: center; gap: 12px; font-size: 13px; letter-spacing: -.3px; }
+    .pp-step.done { color: var(--text-2); }
+    .pp-step.pend { color: #546178; }
+    .pp-step-ico { font-size: 14px; width: 16px; text-align: center; flex-shrink: 0; }
+    .pp-step.done .pp-step-ico { color: var(--green); }
+
+    /* ── MODAL SYSTEM ───────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,.6); backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+
+    .modal {
+      background: var(--modal-bg); border-radius: 14px;
+      width: min(440px, calc(100% - 28px)); max-height: 88%;
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0,0,0,.6);
+      animation: mIn .22s ease;
+    }
+    @keyframes mIn { from { opacity:0; transform: scale(.97) translateY(6px); } to { opacity:1; transform: none; } }
+
+    /* Step progress */
+    .modal-steps { display: flex; gap: 4px; padding: 16px 24px 0; flex-shrink: 0; }
+    .mstep { flex: 1; height: 3px; border-radius: 2px; background: var(--step-off); transition: background .3s; }
+    .mstep.on { background: var(--step-on); }
+
+    /* Modal body */
+    .modal-body { padding: 20px 24px; overflow-y: auto; overflow-x: hidden; flex: 1; }
+    .modal-body::-webkit-scrollbar { width: 4px; }
+    .modal-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 2px; }
+
+    .m-title { font-size: 19px; font-weight: 700; color: var(--text); letter-spacing: -.3px; margin-bottom: 5px; }
+    .m-sub { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
+
+    /* Modal footer */
+    .modal-footer { padding: 14px 24px 20px; display: flex; justify-content: flex-end; gap: 10px; flex-shrink: 0; border-top: 1px solid rgba(255,255,255,.06); }
+    .btn-cancel { background: none; border: 1px solid rgba(255,255,255,.12); color: var(--text-muted); padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: all .15s; }
+    .btn-cancel:hover { border-color: rgba(255,255,255,.22); color: var(--text-2); }
+    .btn-act { border: none; padding: 8px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .15s; color: #fff; }
+    .btn-act.purple { background: var(--purple); }
+    .btn-act.purple:hover { background: var(--purple-h); }
+    .btn-act.blue { background: var(--blue); }
+    .btn-act.blue:hover { background: var(--blue-h); }
+    .btn-act:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── FORM ELEMENTS ──────────────────────── */
+    .fgroup { margin-bottom: 16px; }
+    .flabel { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+    .finput, .ftextarea {
+      width: 100%; background: var(--inp); border: 1px solid var(--inp-b);
+      border-radius: 8px; padding: 9px 12px; color: var(--text);
+      font-size: 13px; font-family: inherit; outline: none; transition: border-color .15s;
+    }
+    .finput:focus, .ftextarea:focus { border-color: var(--inp-focus); }
+    .finput::placeholder, .ftextarea::placeholder { color: var(--text-muted); }
+    .ftextarea { min-height: 76px; resize: vertical; line-height: 1.5; }
+    .ftextarea.code { font-family: 'SF Mono','Fira Code',monospace; font-size: 12px; min-height: 68px; }
+    .fhint { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
+
+    /* Input with inline button */
+    .finput-row { display: flex; gap: 8px; }
+    .finput-row .finput { flex: 1; }
+    .finput-inline-btn { background: var(--blue); border: none; border-radius: 7px; color: #fff; font-size: 12px; font-weight: 600; padding: 0 14px; cursor: pointer; font-family: inherit; white-space: nowrap; transition: background .15s; }
+    .finput-inline-btn:hover { background: var(--blue-h); }
+
+    /* Method pills */
+    .method-pills { display: flex; gap: 6px; }
+    .mpill { padding: 6px 14px; border-radius: 7px; font-size: 11px; font-weight: 700; font-family: 'SF Mono','Fira Code',monospace; cursor: pointer; border: 1px solid var(--inp-b); color: var(--text-muted); background: var(--inp); transition: all .15s; }
+    .mpill:hover { color: var(--text-2); border-color: rgba(255,255,255,.2); }
+    .mpill.on { background: rgba(66,99,235,.25); border-color: rgba(66,99,235,.6); color: #93a4ff; }
+
+    /* Toggle */
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--inp); border: 1px solid var(--inp-b); border-radius: 8px; }
+    .tlabel { font-size: 13px; font-weight: 500; color: var(--text-2); }
+    .tsub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+    .toggle { width: 34px; height: 19px; border-radius: 10px; background: rgba(255,255,255,.14); cursor: pointer; position: relative; transition: background .2s; flex-shrink: 0; }
+    .toggle.on { background: var(--purple); }
+    .toggle::after { content:''; position: absolute; width: 13px; height: 13px; background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+    .toggle.on::after { transform: translateX(15px); }
+
+    /* ── PATH CARDS (radio list) ────────────── */
+    .path-list { display: flex; flex-direction: column; gap: 8px; }
+    .path-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 14px; border-radius: 10px;
+      border: 1px solid var(--inp-b); background: var(--inp);
+      cursor: pointer; transition: all .15s; position: relative;
+      overflow: hidden;
+    }
+    .path-item::before { content:''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: transparent; transition: background .15s; border-radius: 10px 0 0 10px; }
+    .path-item:hover { background: rgba(255,255,255,.08); }
+    .path-item.sel { background: rgba(98,113,255,.1); border-color: rgba(98,113,255,.35); }
+    .path-item.sel::before { background: var(--step-on); }
+    .pi-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
+    .pi-body { flex: 1; min-width: 0; }
+    .pi-head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+    .pi-name { font-size: 13.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pi-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; }
+    .badge-green { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.25); }
+    .badge-blue  { background: rgba(66,99,235,.15); color: #93a4ff; border: 1px solid rgba(66,99,235,.25); }
+    .pi-desc { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
+    .pi-radio { width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+    .path-item.sel .pi-radio { border-color: var(--step-on); background: var(--step-on); }
+    .pi-radio::after { content:''; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: 0; }
+    .path-item.sel .pi-radio::after { opacity: 1; }
+
+    /* ── BLUEPRINT LIST ─────────────────────── */
+    .bp-list { display: flex; flex-direction: column; gap: 6px; }
+    .bp-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 12px; border-radius: 9px;
+      border: 1px solid var(--inp-b); background: var(--inp);
+      cursor: pointer; transition: all .15s;
+    }
+    .bp-item:hover { background: rgba(255,255,255,.08); }
+    .bp-item.sel { background: rgba(66,99,235,.12); border-color: rgba(66,99,235,.4); }
+    .bp-ico { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+    .bp-body { flex: 1; min-width: 0; }
+    .bp-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bp-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+    .bp-tag { font-size: 10.5px; color: var(--text-muted); background: rgba(255,255,255,.06); padding: 1px 7px; border-radius: 20px; }
+    .bp-radio { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .bp-item.sel .bp-radio { border-color: var(--blue); background: var(--blue); }
+    .bp-radio::after { content:''; width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: 0; }
+    .bp-item.sel .bp-radio::after { opacity: 1; }
+
+    /* Search input */
+    .search-wrap { position: relative; margin-bottom: 12px; }
+    .search-wrap .finput { padding-left: 34px; }
+    .search-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 13px; opacity: .4; }
+
+    /* ── CONNECTION RESULT ──────────────────── */
+    .conn-banner { border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+    .conn-banner.ok  { background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.3); }
+    .conn-banner.bad { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3); }
+    .conn-banner-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .conn-banner.ok  .conn-banner-head { color: var(--green); }
+    .conn-banner.bad .conn-banner-head { color: #f87171; }
+    .conn-banner-meta { font-size: 11.5px; color: var(--text-muted); }
+    .code-pre { background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.06); border-radius: 7px; padding: 12px 14px; font-family: 'SF Mono','Fira Code',monospace; font-size: 11.5px; line-height: 1.7; color: #86efac; white-space: pre-wrap; word-break: break-word; overflow-x: hidden; }
+
+    /* ── REVIEW TABLE ───────────────────────── */
+    .rev-table { background: var(--inp); border: 1px solid var(--inp-b); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+    .rev-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 12.5px; }
+    .rev-row:last-child { border-bottom: none; }
+    .rev-k { color: var(--text-muted); }
+    .rev-v { color: var(--text-2); font-weight: 500; text-align: right; max-width: 60%; overflow-wrap: break-word; word-break: break-all; }
+    .rev-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; }
+    .rev-badge.g { background: rgba(34,197,94,.1); color: var(--green); }
+    .rev-badge.p { background: rgba(116,65,129,.15); color: #c084d4; }
+    .amber-note { background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.2); border-radius: 8px; padding: 10px 13px; font-size: 12px; color: #fcd34d; line-height: 1.5; }
+
+    /* ── GEN STEPS ──────────────────────────── */
+    .gen-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+    .gen-step { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; font-size: 13px; }
+    .gen-step.done { background: rgba(34,197,94,.07); color: var(--green); }
+    .gen-step.prog { background: rgba(66,99,235,.08); color: #93a4ff; }
+    .gen-step.wait { background: var(--inp); color: var(--text-muted); }
+    .gen-ico { font-size: 13px; width: 16px; text-align: center; flex-shrink: 0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { display: inline-block; animation: spin .7s linear infinite; }
+
+    /* ── TOAST ──────────────────────────────── */
+    .toast {
+      position: absolute; top: 12px; right: 14px; z-index: 80;
+      background: #1a2736; border: 1px solid rgba(98,113,255,.4);
+      border-radius: 10px; padding: 11px 16px;
+      display: flex; align-items: center; gap: 10px; font-size: 13px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.5);
+      transform: translateY(-60px); opacity: 0;
+      transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .25s;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast-icon { font-size: 16px; }
+    .toast-body { flex: 1; }
+    .toast-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .toast-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+    .toast-view { color: #93a4ff; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .toast-view:hover { text-decoration: underline; }
+
+    /* ── BG PROGRESS BAR ────────────────────── */
+    .bg-bar {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(66,99,235,.09); border-bottom: 1px solid rgba(66,99,235,.2);
+      padding: 7px 16px; display: flex; align-items: center; gap: 10px;
+      font-size: 12px; color: #93a4ff;
+      transform: translateY(-100%); transition: transform .25s;
+    }
+    .bg-bar.show { transform: translateY(0); }
+    .bg-bar a { color: var(--purple); cursor: pointer; text-decoration: underline; margin-left: 4px; }
+    .spinner { width: 12px; height: 12px; border: 2px solid rgba(66,99,235,.25); border-top-color: #6271ff; border-radius: 50%; animation: spin .7s linear infinite; flex-shrink: 0; }
+
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TITLE BAR -->
+  <div class="tbar">
+    <div class="traffic"><span class="tc r"></span><span class="tc y"></span><span class="tc g"></span></div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <button class="nav-btn">‹</button>
+      <button class="nav-btn">›</button>
+      <div class="search-bar">
+        <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242 1.656a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z"/></svg>
+        Search
+      </div>
+    </div>
+    <div class="sb-dots"><div class="sb-dot"></div><div class="sb-dot"></div><div class="sb-dot"></div><div class="sb-dot"></div></div>
+  </div>
+
+  <!-- APP BODY -->
+  <div class="app-body">
+
+    <!-- ICON STRIP -->
+    <div class="istrip">
+      <div class="is-top">
+        <div class="is-logo">⭐</div>
+        <div class="is-nav"><div class="is-nav-ico">🏠</div><div class="is-nav-lbl">Home</div></div>
+        <div class="is-nav"><div class="is-nav-ico">📁</div><div class="is-nav-lbl">Project</div></div>
+      </div>
+      <div class="is-bot">
+        <div class="is-btn">⚙️</div>
+        <div class="is-avatar"><img src="https://www.figma.com/api/mcp/asset/cb060a43-472c-4533-8636-5db0309f8da3" alt="" onerror="this.style.display='none'"/></div>
+      </div>
+    </div>
+
+    <!-- MAIN PANEL -->
+    <div class="main-panel">
+
+      <!-- SIDEBAR -->
+      <div class="sidebar">
+        <div class="sb-header">
+          <span class="sb-title">Starbase</span>
+          <button class="new-btn">＋ New</button>
+        </div>
+        <nav class="sb-nav">
+          <div class="nav-item" onclick="showEmpty()">
+            <svg width="13" height="13" fill="currentColor" viewBox="0 0 16 16"><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/></svg>
+            Created By You
+          </div>
+          <div class="nav-item active" id="navWorker" onclick="showEmpty()">
+            <svg width="13" height="13" fill="currentColor" viewBox="0 0 16 16"><path d="M6 12.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5zM3 8.062C3 6.76 4.235 5.765 5.53 5.886a26.58 26.58 0 0 0 4.94 0C11.765 5.765 13 6.76 13 8.062v1.157a.933.933 0 0 1-.765.935c-.845.147-2.34.346-4.235.346-1.895 0-3.39-.2-4.235-.346A.933.933 0 0 1 3 9.219V8.062zm4.542-.827a.25.25 0 0 0-.217.068l-.92.9a24.767 24.767 0 0 1-1.871-.183.25.25 0 0 0-.068.495c.55.076 1.232.149 2.02.193a.25.25 0 0 0 .189-.071l.754-.736.847 1.71a.25.25 0 0 0 .404.062l.932-.97a25.286 25.286 0 0 0 1.922-.188.25.25 0 0 0-.068-.495c-.538.074-1.207.145-1.98.189a.25.25 0 0 0-.192.09l-.847.877-1.174-2.37z"/><path d="M3.5 5a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1h-9zm-.5-4a.5.5 0 0 0 0 1h10a.5.5 0 0 0 0-1H3z"/></svg>
+            All My Worker Agent
+          </div>
+          <div class="nav-item">
+            <svg width="13" height="13" fill="currentColor" viewBox="0 0 16 16"><path d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.499 2.499 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5z"/></svg>
+            Shared With You
+          </div>
+        </nav>
+      </div>
+
+      <div class="v-div"></div>
+
+      <!-- CONTENT -->
+      <div class="content">
+
+        <!-- BG PROGRESS BAR -->
+        <div class="bg-bar" id="bgBar">
+          <div class="spinner"></div>
+          <span>Generating your agent in the background…</span>
+          <a onclick="finishBg()">View progress →</a>
+        </div>
+
+        <!-- EMPTY STATE -->
+        <div id="view-empty">
+          <div class="hero-bg"></div>
+          <div class="hero-grad"></div>
+          <div class="hero-body">
+            <div class="hero-title">No Worker Agents<br>Available Yet</div>
+            <div class="hero-sub">Worker agents are specialists. Starbase delegates tasks to the best worker agent for the job.</div>
+            <button class="cta" onclick="openModal('choose')">Add new worker agent</button>
+          </div>
+          <!-- Toast -->
+          <div class="toast" id="toast">
+            <div class="toast-icon">⚡</div>
+            <div class="toast-body">
+              <div class="toast-title" id="toastTitle">Email Outreach Agent</div>
+              <div class="toast-sub" id="toastSub">Deployed successfully</div>
+            </div>
+            <span class="toast-view" onclick="showDashboard()">View Agent →</span>
+          </div>
+        </div>
+
+        <!-- AGENT DASHBOARD -->
+        <div id="view-dashboard">
+
+          <!-- Hero image -->
+          <div class="dash-hero-img">
+            <div class="hero-bg" style="position:absolute;inset:0;background-image:url('https://www.figma.com/api/mcp/asset/b1b95a56-2436-43d2-be69-ac2ea45dedf1');background-size:cover;background-position:center"></div>
+            <div class="hero-grad" style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,24,38,.85) 0%,rgba(18,24,38,.5) 58%,#121826 100%)"></div>
+            <!-- Top-right controls -->
+            <div class="dash-hero-toprow">
+              <div class="deployed-badge"><div class="dot-live"></div>Deployed</div>
+              <div class="kebab-btn" onclick="toggleDropdown(event)">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><circle cx="8" cy="3" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg>
+                <div class="dropdown-menu" id="agentDropdown">
+                  <div class="dd-item" onclick="openEditAgent()">
+                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M12.854.146a.5.5 0 0 0-.707 0L10.5 1.793 14.207 5.5l1.647-1.646a.5.5 0 0 0 0-.708l-3-3zm.646 6.061L9.793 2.5 3.293 9H3.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.207l6.5-6.5zm-7.468 7.468A.5.5 0 0 1 6 13.5V13h-.5a.5.5 0 0 1-.5-.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.5-.5V10h-.5a.499.499 0 0 1-.175-.032l-.179.178a.5.5 0 0 0-.11.168l-2 5a.5.5 0 0 0 .65.65l5-2a.5.5 0 0 0 .168-.11l.178-.178z"/></svg>
+                    Edit agent details
+                  </div>
+                  <div class="dd-sep"></div>
+                  <div class="dd-item" onclick="openEditSpec()">
+                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h13zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-13z"/><path d="M3 5.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zM3 8a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 8zm0 2.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5z"/></svg>
+                    Edit spec
+                  </div>
+                  <div class="dd-sep"></div>
+                  <div class="dd-item danger">
+                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/></svg>
+                    Delete
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Agent info overlay -->
+            <div class="dash-hero-info">
+              <div class="dash-agent-row">
+                <div class="dash-agent-avatar">
+                  <span id="dashIcon" style="font-size:28px;display:flex;align-items:center;justify-content:center;width:100%;height:100%">📧</span>
+                </div>
+                <div class="dash-agent-meta">
+                  <div class="dash-agent-name" id="dashName">Email Outreach Agent</div>
+                  <div class="dash-agent-desc" id="dashDesc">Automates email replies, sorting, and follow-ups — no more inbox overload.</div>
+                  <div class="dash-tags" id="dashTags">
+                    <span class="dtag">Email</span>
+                    <span class="dtag">Gmail</span>
+                    <span class="dtag">+2 Tags</span>
+                    <span class="dash-updated">Last updated 19th April 2025</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab pills -->
+          <div class="dash-tabs">
+            <div class="dash-tab-pills">
+              <div class="dtab on" onclick="switchDashTab(this,'wf')">Workflow</div>
+              <div class="dtab" onclick="switchDashTab(this,'sec')">Secrets</div>
+            </div>
+          </div>
+
+          <!-- Workflow tab -->
+          <div class="dtab-c on" id="tab-wf">
+            <div class="dash-card">
+              <div class="dash-card-body">
+                <div class="dash-card-title">Overview</div>
+                <div class="dash-card-text" id="dashOverview">The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">demo_brief_planner</code> ingests your demo goal, attendee roles, and product URLs. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">content_planner</code> outlines key themes and transitions. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">script_writer</code> drafts dialogue and stage directions. Finally, the <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">review_coach</code> refines language for a polished, on-brand presentation.</div>
+              </div>
+            </div>
+            <div class="dash-card">
+              <div class="dash-card-body">
+                <div class="dash-card-title">Workflow graph</div>
+              </div>
+              <div class="wf-wrap">
+                <div class="wf-graph" id="wfGraph">
+                  <div class="wf-multi">
+                    <div class="wf-node">Type #email</div>
+                    <div class="wf-node">Type @email</div>
+                  </div>
+                  <div class="wf-arrow">→</div>
+                  <div class="wf-node">Trigger gmail account</div>
+                  <div class="wf-arrow">→</div>
+                  <div class="wf-node">Add sender email</div>
+                  <div class="wf-arrow">→</div>
+                  <div class="wf-node">Add message in chat</div>
+                  <div class="wf-arrow">→</div>
+                  <div class="wf-node">Click on send</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secrets tab -->
+          <div class="dtab-c" id="tab-sec">
+            <div class="dash-card">
+              <div class="dash-card-body">
+                <div class="dash-card-title">Secrets</div>
+                <div class="secrets-list" id="dashSecrets">
+                  <div class="secret-row"><span class="sk">GMAIL_CLIENT_ID</span><span class="sv">•••••••••••••</span></div>
+                  <div class="secret-row"><span class="sk">GMAIL_SECRET</span><span class="sv">•••••••••••••</span></div>
+                  <div class="secret-row"><span class="sk">OPENAI_API_KEY</span><span class="sv">sk-••••••••••••</span></div>
+                </div>
+                <button style="margin-top:14px;background:var(--inp);border:1px solid var(--inp-b);border-radius:7px;color:var(--text-2);padding:7px 14px;font-size:12px;cursor:pointer;font-family:inherit;">+ Add Secret</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding:0 37px 30px">
+            <button style="background:var(--inp);border:1px solid var(--inp-b);border-radius:8px;color:var(--text-muted);padding:8px 16px;font-size:12px;cursor:pointer;font-family:inherit;" onclick="showEmpty()">← All Agents</button>
+          </div>
+        </div>
+
+        <!-- EDIT AGENT OVERLAY -->
+        <div id="editAgentOverlay" onclick="if(event.target===this)closeEditAgent()">
+          <div class="edit-agent-modal">
+            <div>
+              <div class="ea-hdr-title">Edit Agent</div>
+              <div class="ea-hdr-sub">Update your agent's name, description, and settings</div>
+            </div>
+            <div class="ea-field">
+              <label class="ea-label">Agent name</label>
+              <div class="ea-hint">A clear, descriptive name for your agent</div>
+              <input class="ea-input" id="eaName" type="text" value="Email Outreach Agent" />
+            </div>
+            <div class="ea-field">
+              <label class="ea-label">Description</label>
+              <textarea class="ea-textarea" id="eaDesc">Automates email replies, sorting, and follow-ups — no more inbox overload.</textarea>
+            </div>
+            <div class="ea-field">
+              <label class="ea-label">Category</label>
+              <div class="ea-catrow">
+                <div class="ea-chips" id="eaChips">
+                  <div class="ea-chip">Email <span class="ea-chip-x">✕</span></div>
+                  <div class="ea-chip">Outreach <span class="ea-chip-x">✕</span></div>
+                </div>
+                <button class="ea-cat-btn">+ Add Category</button>
+              </div>
+            </div>
+            <div class="ea-field">
+              <label class="ea-label">Share with workspace</label>
+              <div class="ea-share-row">
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                <span>Visible to all teammates</span>
+              </div>
+            </div>
+            <div class="ea-footer">
+              <button class="ea-cancel" onclick="closeEditAgent()">Cancel</button>
+              <button class="ea-save" onclick="closeEditAgent()">Save changes</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- EDIT SPEC PANEL -->
+        <div id="editSpecPanel">
+          <div class="esp-header">
+            <div>
+              <div class="esp-title">Edit technical spec</div>
+              <div class="esp-sub">Modify the agent specification, then regenerate</div>
+            </div>
+            <div class="esp-btns">
+              <button class="esp-cancel" onclick="closeEditSpec()">Cancel</button>
+              <button class="esp-generate" onclick="doGenerate()">Generate →</button>
+            </div>
+          </div>
+          <div class="esp-editor-wrap">
+            <textarea class="esp-editor" id="espEditor">Agent: Email Outreach Agent
+Version: 1.2.0
+
+## Purpose
+Automates email replies, sorting, and follow-ups.
+
+## Triggers
+- Type #email in any connected workspace channel
+- Type @email to directly address the agent
+
+## Skills
+- gmail.read: Read incoming emails from connected Gmail account
+- gmail.reply: Draft and send replies based on context
+- gmail.label: Apply labels and sort threads automatically
+- calendar.check: Check availability before scheduling follow-ups
+
+## Output
+Sends replies, creates follow-up tasks, and updates thread labels.</textarea>
+            <div class="esp-toolbar">
+              <span class="esp-tb-btn">Bold</span>
+              <div class="esp-tb-sep"></div>
+              <span class="esp-tb-btn">Italic</span>
+              <div class="esp-tb-sep"></div>
+              <span class="esp-tb-btn">Code</span>
+              <div class="esp-tb-sep"></div>
+              <span class="esp-tb-btn">Link</span>
+              <div class="esp-tb-sep"></div>
+              <span class="esp-tb-btn">List</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- PROGRESS LOGS PANEL -->
+        <div id="progressPanel">
+          <div class="pp-header">
+            <div class="pp-title">Progress Logs</div>
+            <button class="pp-close" onclick="closeProgressLogs()">✕</button>
+          </div>
+          <div class="pp-task">
+            <div class="pp-task-row">
+              <div class="pp-task-info">
+                <div class="pp-task-name" id="pp1Name">Email Outreach Agent</div>
+                <div class="pp-task-desc" id="pp1Desc">Automates email replies, sorting, and follow-ups — no more inbox overload.</div>
+              </div>
+              <button class="pp-view-btn" onclick="closeProgressLogs();showDashboard()">View</button>
+            </div>
+            <div class="pp-steps">
+              <div class="pp-step done"><span class="pp-step-ico">✓</span> Reading your prompt…</div>
+              <div class="pp-step done"><span class="pp-step-ico">✓</span> Identifying required skills…</div>
+              <div class="pp-step done"><span class="pp-step-ico">✓</span> Scaffolding agent structure…</div>
+              <div class="pp-step pend"><span class="pp-step-ico">○</span> Writing agent configuration…</div>
+              <div class="pp-step pend"><span class="pp-step-ico">○</span> Preparing GitHub Repo template…</div>
+            </div>
+          </div>
+          <div class="pp-task">
+            <div class="pp-task-row">
+              <div class="pp-task-info">
+                <div class="pp-task-name">Support Triage Agent</div>
+                <div class="pp-task-desc">Monitors Slack #support, summarizes urgent issues, and creates Linear tickets.</div>
+              </div>
+              <button class="pp-view-btn">View</button>
+            </div>
+            <div class="pp-steps">
+              <div class="pp-step done"><span class="pp-step-ico">✓</span> Reading your prompt…</div>
+              <div class="pp-step done"><span class="pp-step-ico">✓</span> Identifying required skills…</div>
+              <div class="pp-step pend"><span class="pp-step-ico">○</span> Scaffolding agent structure…</div>
+              <div class="pp-step pend"><span class="pp-step-ico">○</span> Writing agent configuration…</div>
+              <div class="pp-step pend"><span class="pp-step-ico">○</span> Preparing GitHub Repo template…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL OVERLAY -->
+        <div class="modal-overlay" id="modalOverlay">
+          <div class="modal" id="modal">
+            <div class="modal-steps" id="modalSteps"></div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer" id="modalFooter"></div>
+          </div>
+        </div>
+
+      </div><!-- /content -->
+    </div><!-- /main-panel -->
+  </div><!-- /app-body -->
+</div><!-- /app -->
+
+<script>
+// ─── STATE ──────────────────────────────────────────────────────
+let currentPath = null;   // 'a' | 'b' | 'c'
+let selectedBp = null;
+let genDone = false;
+let currentModal = null;
+
+// ─── VIEWS ──────────────────────────────────────────────────────
+function showEmpty() {
+  document.getElementById('view-dashboard').classList.remove('show');
+  document.getElementById('navWorker').classList.add('active');
+  closeModal();
+}
+
+function showDashboard() {
+  closeModal();
+  closeToast();
+  document.getElementById('view-dashboard').classList.add('show');
+  document.getElementById('navWorker').classList.remove('active');
+}
+
+// ─── MODAL SYSTEM ───────────────────────────────────────────────
+const steps = {
+  choose:    { path: null, n: 1, total: 4 },
+  a2:        { path: 'a',  n: 2, total: 4 },
+  a3:        { path: 'a',  n: 3, total: 4 },
+  a4:        { path: 'a',  n: 4, total: 4 },
+  b2:        { path: 'b',  n: 2, total: 5 },
+  b3ok:      { path: 'b',  n: 3, total: 5 },
+  b3fail:    { path: 'b',  n: 3, total: 5 },
+  b4:        { path: 'b',  n: 4, total: 5 },
+  b5:        { path: 'b',  n: 5, total: 5 },
+  c2:        { path: 'c',  n: 2, total: 4 },
+  c3:        { path: 'c',  n: 3, total: 4 },
+  c4:        { path: 'c',  n: 4, total: 4 },
+};
+
+function openModal(id) {
+  currentModal = id;
+  const s = steps[id] || { n:1, total:4 };
+  // Render step bars
+  const stepsEl = document.getElementById('modalSteps');
+  stepsEl.innerHTML = '';
+  for (let i = 1; i <= s.total; i++) {
+    const d = document.createElement('div');
+    d.className = 'mstep' + (i <= s.n ? ' on' : '');
+    stepsEl.appendChild(d);
+  }
+  // Render content
+  document.getElementById('modalBody').innerHTML = getModalBody(id);
+  document.getElementById('modalFooter').innerHTML = getModalFooter(id);
+  document.getElementById('modalOverlay').classList.add('show');
+  // Post-render hooks
+  if (id === 'c4') startGen();
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  currentModal = null;
+}
+
+// ─── MODAL BODIES ───────────────────────────────────────────────
+function getModalBody(id) {
+  switch(id) {
+
+    case 'choose': return `
+      <div class="m-title">How would you like to build this agent?</div>
+      <div class="m-sub">Choose a path — you can always make edits later.</div>
+      <div class="path-list">
+        <div class="path-item sel" id="pi-a" onclick="selectPath('a')">
+          <div class="pi-icon" style="background:rgba(116,65,129,.15)">🧩</div>
+          <div class="pi-body">
+            <div class="pi-head">
+              <span class="pi-name">Use a Blueprint</span>
+              <span class="pi-badge badge-green">Fastest</span>
+            </div>
+            <div class="pi-desc">Pick from pre-built template agents with skills already loaded. Clone and deploy instantly.</div>
+          </div>
+          <div class="pi-radio"></div>
+        </div>
+        <div class="path-item" id="pi-b" onclick="selectPath('b')">
+          <div class="pi-icon" style="background:rgba(66,99,235,.12)">🔗</div>
+          <div class="pi-body">
+            <div class="pi-head"><span class="pi-name">Bring Your Own Agent</span></div>
+            <div class="pi-desc">Register an externally hosted agent via YAML, GCP, any call HTTP blueprint.</div>
+          </div>
+          <div class="pi-radio"></div>
+        </div>
+        <div class="path-item" id="pi-c" onclick="selectPath('c')">
+          <div class="pi-icon" style="background:rgba(168,85,247,.12)">✨</div>
+          <div class="pi-body">
+            <div class="pi-head"><span class="pi-name">Describe It</span></div>
+            <div class="pi-desc">Tell Starbase what you need. AI will scaffold the agent and all its skills.</div>
+          </div>
+          <div class="pi-radio"></div>
+        </div>
+      </div>`;
+
+    case 'a2': return `
+      <div class="m-title">Choose a Blueprint</div>
+      <div class="m-sub">Select a template. It becomes fully independent after you deploy.</div>
+      <div class="search-wrap">
+        <span class="search-ico">🔍</span>
+        <input class="finput" type="text" placeholder="Search blueprints…" oninput="filterBp(this.value)" />
+      </div>
+      <div class="bp-list" id="bpList">
+        <div class="bp-item sel" onclick="selBp(this,'Email Outreach Agent','📧','rgba(59,130,246,.15)')">
+          <div class="bp-ico" style="background:rgba(59,130,246,.15)">📧</div>
+          <div class="bp-body"><div class="bp-name">Email Outreach Agent</div><div class="bp-tags"><span class="bp-tag">Email</span><span class="bp-tag">Calendar</span><span class="bp-tag">Sheets</span></div></div>
+          <div class="bp-radio"></div>
+        </div>
+        <div class="bp-item" onclick="selBp(this,'GitHub PR Reviewer','🐙','rgba(108,99,255,.15)')">
+          <div class="bp-ico" style="background:rgba(108,99,255,.15)">🐙</div>
+          <div class="bp-body"><div class="bp-name">GitHub PR Reviewer</div><div class="bp-tags"><span class="bp-tag">GitHub</span><span class="bp-tag">Slack</span><span class="bp-tag">Jira</span></div></div>
+          <div class="bp-radio"></div>
+        </div>
+        <div class="bp-item" onclick="selBp(this,'Data Pipeline Agent','📊','rgba(168,85,247,.15)')">
+          <div class="bp-ico" style="background:rgba(168,85,247,.15)">📊</div>
+          <div class="bp-body"><div class="bp-name">Data Pipeline Agent</div><div class="bp-tags"><span class="bp-tag">BigQuery</span><span class="bp-tag">S3</span><span class="bp-tag">dbt</span></div></div>
+          <div class="bp-radio"></div>
+        </div>
+        <div class="bp-item" onclick="selBp(this,'Customer Support Bot','💬','rgba(34,197,94,.15)')">
+          <div class="bp-ico" style="background:rgba(34,197,94,.15)">💬</div>
+          <div class="bp-body"><div class="bp-name">Customer Support Bot</div><div class="bp-tags"><span class="bp-tag">Zendesk</span><span class="bp-tag">Slack</span><span class="bp-tag">Notion</span></div></div>
+          <div class="bp-radio"></div>
+        </div>
+        <div class="bp-item" onclick="selBp(this,'Slack Summary Agent','🔔','rgba(245,158,11,.15)')">
+          <div class="bp-ico" style="background:rgba(245,158,11,.15)">🔔</div>
+          <div class="bp-body"><div class="bp-name">Slack Summary Agent</div><div class="bp-tags"><span class="bp-tag">Slack</span><span class="bp-tag">Email</span></div></div>
+          <div class="bp-radio"></div>
+        </div>
+      </div>`;
+
+    case 'a3':
+    case 'b4':
+    case 'c3': return `
+      <div class="m-title">Define Your Agent</div>
+      <div class="m-sub">Give your agent a name, description, and category.</div>
+      <div class="fgroup"><label class="flabel">Agent Name</label><input class="finput" type="text" placeholder="e.g. Email Outreach Agent" /></div>
+      <div class="fgroup"><label class="flabel">Description</label><textarea class="ftextarea" placeholder="Describe what this agent does and its capabilities…"></textarea></div>
+      <div class="fgroup">
+        <label class="flabel">Add Category</label>
+        <input class="finput" type="text" placeholder="e.g. Engineering, Support, Data…" />
+      </div>
+      <div class="fgroup"><div class="toggle-row"><div><div class="tlabel">Share with workspace</div><div class="tsub">Let teammates discover and use this agent</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div></div>`;
+
+    case 'a4': return `
+      <div class="m-title">Review &amp; Deploy</div>
+      <div class="m-sub">Confirm your details. After deploy this agent is fully independent.</div>
+      <div class="rev-table">
+        <div class="rev-row"><span class="rev-k">Agent name</span><span class="rev-v">Email Outreach Agent</span></div>
+        <div class="rev-row"><span class="rev-k">Blueprint</span><span class="rev-v">Email Outreach Agent</span></div>
+        <div class="rev-row"><span class="rev-k">Category</span><span class="rev-v">Outreach, Email, Outreach and 2 tags</span></div>
+        <div class="rev-row"><span class="rev-k">Share with workspace</span><span class="rev-v"><span class="rev-badge g">✓ Yes</span></span></div>
+        <div class="rev-row"><span class="rev-k">Source location</span><span class="rev-v">GitHub Repo</span></div>
+      </div>
+      <div class="amber-note">NB: After deploy the agent is independent from its blueprint and lives in your GitHub.</div>`;
+
+    case 'b2': return `
+      <div class="m-title">Bring Your Own Agent</div>
+      <div class="m-sub">Connect your internally hosted agent via HTTP endpoint.</div>
+      <div class="fgroup">
+        <label class="flabel">HTTP Endpoint</label>
+        <input class="finput" type="text" placeholder="https://your-agent.yourdomain.io/run" />
+      </div>
+      <div class="fgroup">
+        <label class="flabel">HTTP Method</label>
+        <div class="method-pills">
+          <div class="mpill on" onclick="selMethod(this)">POST</div>
+          <div class="mpill" onclick="selMethod(this)">GET</div>
+          <div class="mpill" onclick="selMethod(this)">PUT</div>
+          <div class="mpill" onclick="selMethod(this)">PATCH</div>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label class="flabel">API Key</label>
+        <input class="finput" type="password" placeholder="Enter YOUR_API_KEY" />
+        <div class="fhint">Encrypted at rest — never exposed in logs</div>
+      </div>
+      <div class="fgroup">
+        <label class="flabel">Example Input Payload</label>
+        <textarea class="ftextarea code" placeholder='{"input": "...", "context": "..." }'></textarea>
+      </div>`;
+
+    case 'b3ok': return `
+      <div class="m-title">Connection Successful</div>
+      <div class="m-sub">Your endpoint is live and reachable.</div>
+      <div class="fgroup">
+        <label class="flabel">HTTP Endpoint</label>
+        <div class="finput-row">
+          <input class="finput" type="text" value="https://your-agent.yourdomain.io/run" readonly style="color:var(--text-muted)" />
+          <button class="finput-inline-btn" onclick="openModal('b3ok')">Test</button>
+        </div>
+      </div>
+      <div class="conn-banner ok">
+        <div class="conn-banner-head">✓ Connected successfully</div>
+        <div class="conn-banner-meta">Status: 200 OK · Response time: 142ms</div>
+      </div>
+      <div class="code-pre">{
+  "status": "ready",
+  "agent_id": "agt_8bc2",
+  "version": "1.2.0"
+}</div>`;
+
+    case 'b3fail': return `
+      <div class="m-title">Connection Failed</div>
+      <div class="m-sub">We couldn't reach your endpoint. Check your URL and try again.</div>
+      <div class="fgroup">
+        <label class="flabel">HTTP Endpoint</label>
+        <div class="finput-row">
+          <input class="finput" type="text" value="https://your-agent.yourdomain.io/run" readonly style="color:var(--text-muted)" />
+          <button class="finput-inline-btn" onclick="openModal('b3ok')">Retry</button>
+        </div>
+      </div>
+      <div class="conn-banner bad">
+        <div class="conn-banner-head">✗ Connection Refused</div>
+        <div class="conn-banner-meta">503 Unavailable · Timed out after 5s</div>
+      </div>
+      <div class="code-pre" style="color:#fca5a5">Error: ECONNREFUSED — host unreachable at port 443</div>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:12px;line-height:1.6">Verify the endpoint is publicly accessible and your API key is correct, then retry. Or register as unverified and connect later.</p>`;
+
+    case 'b5': return `
+      <div class="m-title">Review &amp; Register</div>
+      <div class="m-sub">Confirm your details before registering this agent.</div>
+      <div class="rev-table">
+        <div class="rev-row"><span class="rev-k">Agent name</span><span class="rev-v">ACME Analysis Agent</span></div>
+        <div class="rev-row"><span class="rev-k">Endpoint</span><span class="rev-v" style="font-family:monospace;font-size:11px">acme.com/api/run</span></div>
+        <div class="rev-row"><span class="rev-k">Method</span><span class="rev-v">POST</span></div>
+        <div class="rev-row"><span class="rev-k">Connection</span><span class="rev-v"><span class="rev-badge g">✓ Verified</span></span></div>
+        <div class="rev-row"><span class="rev-k">Share with workspace</span><span class="rev-v"><span class="rev-badge" style="background:rgba(245,158,11,.1);color:var(--amber)">Private</span></span></div>
+      </div>`;
+
+    case 'c2': return `
+      <div class="m-title">Describe It</div>
+      <div class="m-sub">Tell Starbase what you need — AI will scaffold the agent and its skills.</div>
+      <div class="fgroup">
+        <label class="flabel">What should this agent do?</label>
+        <textarea class="ftextarea" style="min-height:90px" placeholder="e.g. Monitor our Slack #support channel, summarize urgent issues, and create Linear tickets automatically."></textarea>
+      </div>
+      <div class="fgroup">
+        <label class="flabel">Tools &amp; Integrations</label>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px">
+          ${['💬 Slack','🔺 Linear','🐙 GitHub','📧 Email','📊 Sheets','🗄️ DB','🔔 Webhooks','＋ More'].map((t,i) => `<div onclick="this.classList.toggle('on')" style="background:var(--inp);border:1px solid var(--inp-b);border-radius:8px;padding:9px 6px;font-size:11px;cursor:pointer;text-align:center;color:var(--text-muted);transition:all .15s" class="${i<2?'on':''}">${t}</div>`).join('')}
+        </div>
+      </div>
+      <div class="fgroup">
+        <label class="flabel">Communication Style</label>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          <div onclick="selComm(this)" class="sel" style="background:rgba(66,99,235,.12);border:1px solid rgba(66,99,235,.3);border-radius:9px;padding:12px 10px;text-align:center;cursor:pointer">
+            <div style="font-size:18px;margin-bottom:5px">🎯</div><div style="font-size:12px;font-weight:600;color:var(--text-2)">Concise</div><div style="font-size:10.5px;color:var(--text-muted);margin-top:2px">Action-focused</div>
+          </div>
+          <div onclick="selComm(this)" style="background:var(--inp);border:1px solid var(--inp-b);border-radius:9px;padding:12px 10px;text-align:center;cursor:pointer">
+            <div style="font-size:18px;margin-bottom:5px">📝</div><div style="font-size:12px;font-weight:600;color:var(--text-2)">Detailed</div><div style="font-size:10.5px;color:var(--text-muted);margin-top:2px">Full context</div>
+          </div>
+          <div onclick="selComm(this)" style="background:var(--inp);border:1px solid var(--inp-b);border-radius:9px;padding:12px 10px;text-align:center;cursor:pointer">
+            <div style="font-size:18px;margin-bottom:5px">🤝</div><div style="font-size:12px;font-weight:600;color:var(--text-2)">Friendly</div><div style="font-size:10.5px;color:var(--text-muted);margin-top:2px">Human tone</div>
+          </div>
+        </div>
+      </div>`;
+
+    case 'c4': return `
+      <div class="m-title">Generating Your Agent…</div>
+      <div class="m-sub">Starbase AI is reading your prompt and building the agent structure.</div>
+      <div class="gen-list" id="genList">
+        <div class="gen-step done"><span class="gen-ico">✓</span>Reading your prompt…</div>
+        <div class="gen-step done"><span class="gen-ico">✓</span>Identifying required skills…</div>
+        <div class="gen-step done"><span class="gen-ico">✓</span>Scaffolding agent structure…</div>
+        <div class="gen-step prog" id="gs4"><span class="gen-ico spin">⟳</span>Writing agent configuration…</div>
+        <div class="gen-step wait" id="gs5"><span class="gen-ico">○</span>Preparing GitHub Repo template…</div>
+      </div>`;
+
+    default: return '';
+  }
+}
+
+function getModalFooter(id) {
+  const cancel = `<button class="btn-cancel" onclick="closeModal()">Cancel</button>`;
+  switch(id) {
+    case 'choose':  return `${cancel}<button class="btn-act purple" onclick="nextFromChoose()">Next</button>`;
+    case 'a2':      return `${cancel}<button class="btn-act purple" id="btnA2Next" onclick="openModal('a3')" ${!selectedBp?'disabled':''}>Next</button>`;
+    case 'a3':      return `${cancel}<button class="btn-act purple" onclick="openModal('a4')">Next</button>`;
+    case 'a4':      return `${cancel}<button class="btn-act purple" id="btnDeploy" onclick="doDeployA(this)">Deploy Agent</button>`;
+    case 'b2':      return `${cancel}<button class="btn-act blue" id="btnTest" onclick="doTestConn(this)">Test Connection</button>`;
+    case 'b3ok':    return `${cancel}<button class="btn-act purple" onclick="openModal('b4')">Next</button>`;
+    case 'b3fail':  return `<button class="btn-cancel" onclick="openModal('b2')" style="margin-right:auto">← Edit Endpoint</button>${cancel}<button class="btn-act purple" style="background:#555" onclick="openModal('b4')">Register Unverified</button><button class="btn-act blue" onclick="openModal('b3ok')">Retry</button>`;
+    case 'b4':      return `${cancel}<button class="btn-act purple" onclick="openModal('b5')">Next</button>`;
+    case 'b5':      return `${cancel}<button class="btn-act purple" id="btnReg" onclick="doRegisterB(this)">Register Agent</button>`;
+    case 'c2':      return `${cancel}<button class="btn-act purple" onclick="openModal('c3')">Next</button>`;
+    case 'c3':      return `${cancel}<button class="btn-act purple" onclick="openModal('c4')">Generate Agent →</button>`;
+    case 'c4':      return `<button class="btn-cancel" onclick="runInBg()">Hide — Run in Background</button><span style="flex:1"></span><button class="btn-act purple" id="btnGenDone" onclick="showDashboard()" style="display:none">View Agent →</button>`;
+    default: return cancel;
+  }
+}
+
+// ─── INTERACTIONS ────────────────────────────────────────────────
+function selectPath(p) {
+  currentPath = p;
+  ['a','b','c'].forEach(x => {
+    const el = document.getElementById('pi-'+x);
+    if (el) el.classList.toggle('sel', x === p);
+  });
+}
+
+function nextFromChoose() {
+  if (!currentPath) currentPath = 'a';
+  const map = { a:'a2', b:'b2', c:'c2' };
+  openModal(map[currentPath]);
+}
+
+function selBp(el, name, icon, bg) {
+  document.querySelectorAll('.bp-item').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  selectedBp = { name, icon, bg };
+  const btn = document.getElementById('btnA2Next');
+  if (btn) btn.disabled = false;
+}
+
+function filterBp(q) {
+  document.querySelectorAll('.bp-item').forEach(c => {
+    c.style.display = c.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+function selMethod(el) {
+  document.querySelectorAll('.mpill').forEach(p => p.classList.remove('on'));
+  el.classList.add('on');
+}
+
+function selComm(el) {
+  el.closest('div').querySelectorAll('[onclick]').forEach(o => {
+    o.style.background = 'var(--inp)';
+    o.style.borderColor = 'var(--inp-b)';
+  });
+  el.style.background = 'rgba(66,99,235,.12)';
+  el.style.borderColor = 'rgba(66,99,235,.3)';
+}
+
+function doTestConn(btn) {
+  btn.textContent = 'Testing…'; btn.disabled = true;
+  setTimeout(() => { btn.textContent = 'Test Connection'; btn.disabled = false; openModal('b3ok'); }, 1800);
+}
+
+function doDeployA(btn) {
+  btn.textContent = 'Deploying…'; btn.disabled = true;
+  setTimeout(() => {
+    closeModal();
+    const bp = selectedBp || { name: 'Email Outreach Agent' };
+    populateDashboard(BP_KEY[bp.name] || 'email-outreach');
+    showDashboard();
+  }, 1400);
+}
+
+function doRegisterB(btn) {
+  btn.textContent = 'Registering…'; btn.disabled = true;
+  setTimeout(() => {
+    closeModal();
+    populateDashboard('acme-analysis');
+    showDashboard();
+  }, 1400);
+}
+
+// ─── GENERATION ───────────────────────────────────────────────────
+let genTimer = null;
+function startGen() {
+  if (genDone) { const b = document.getElementById('btnGenDone'); if(b) b.style.display='inline-flex'; return; }
+  const gs4 = document.getElementById('gs4'), gs5 = document.getElementById('gs5');
+  if (!gs4) return;
+  clearTimeout(genTimer);
+  genTimer = setTimeout(() => {
+    if (!gs4) return;
+    gs4.className = 'gen-step done'; gs4.querySelector('.gen-ico').textContent = '✓'; gs4.querySelector('.gen-ico').classList.remove('spin');
+    gs5.className = 'gen-step prog'; gs5.querySelector('.gen-ico').textContent = '⟳'; gs5.querySelector('.gen-ico').classList.add('spin');
+    setTimeout(() => {
+      if (!gs5.isConnected) return;
+      gs5.className = 'gen-step done'; gs5.querySelector('.gen-ico').textContent = '✓'; gs5.querySelector('.gen-ico').classList.remove('spin');
+      genDone = true;
+      const btn = document.getElementById('btnGenDone');
+      if (btn) btn.style.display = 'inline-flex';
+      setTimeout(() => {
+        closeModal();
+        populateDashboard('support-triage');
+        showDashboard();
+      }, 600);
+    }, 2000);
+  }, 1800);
+}
+
+function runInBg() {
+  closeModal();
+  document.getElementById('bgBar').classList.add('show');
+  setTimeout(() => {
+    document.getElementById('bgBar').classList.remove('show');
+    const a = AGENTS['support-triage'];
+    document.getElementById('toastTitle').textContent = a.name;
+    document.getElementById('toastSub').textContent = 'Deployed successfully';
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 7000);
+  }, 5000);
+}
+
+function finishBg() {
+  document.getElementById('bgBar').classList.remove('show');
+  populateDashboard('support-triage');
+  showDashboard();
+}
+
+function closeToast() {
+  document.getElementById('toast').classList.remove('show');
+}
+
+// ─── WORKFLOW GRAPHS ──────────────────────────────────────────────
+function getWfHtml(path) {
+  if (path === 'a') return `
+    <div class="wf-multi"><div class="wf-node trigger">Type #email</div><div class="wf-node trigger">Type @email</div></div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-node action">Trigger gmail account</div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-node action">Add sender email</div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-node action">Add message in chat</div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-node output">Click on send</div>`;
+  if (path === 'b') return `
+    <div class="wf-node trigger">HTTP Request</div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-node action">Authenticate</div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-node action">Run analysis</div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-node output">Return insights</div>`;
+  return `
+    <div class="wf-node trigger">Slack #support</div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-node action">Triage &amp; classify</div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-node action">Summarize issue</div>
+    <div class="wf-arrow">→</div>
+    <div class="wf-node output">Create Linear ticket</div>`;
+}
+
+// ─── DASHBOARD TABS ───────────────────────────────────────────────
+function switchDashTab(el, id) {
+  document.querySelectorAll('.dtab').forEach(t => t.classList.remove('on'));
+  document.querySelectorAll('.dtab-c').forEach(c => c.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('tab-'+id).classList.add('on');
+}
+
+// ─── AGENT DATA STORE ────────────────────────────────────────────
+const AGENTS = {
+  'email-outreach': {
+    name: 'Email Outreach Agent',
+    desc: 'Automates email replies, sorting, and follow-ups — no more inbox overload.',
+    icon: '📧',
+    tags: ['Email', 'Gmail', 'Calendar'],
+    updated: '19th April 2025',
+    overview: 'The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">email_reader</code> ingests incoming Gmail threads and extracts intent. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">classifier</code> assigns priority and category labels. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">reply_drafter</code> composes contextual responses using your tone settings. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">scheduler</code> queues follow-ups based on your calendar availability.',
+    spec: `Agent: Email Outreach Agent\nVersion: 1.2.0\n\n## Purpose\nAutomates email replies, sorting, and follow-ups.\n\n## Triggers\n- Type #email in any connected workspace channel\n- Type @email to directly address the agent\n\n## Skills\n- gmail.read: Read incoming emails from connected Gmail account\n- gmail.reply: Draft and send replies based on context\n- gmail.label: Apply labels and sort threads automatically\n- calendar.check: Check availability before scheduling follow-ups\n\n## Output\nSends replies, creates follow-up tasks, and updates thread labels.`,
+    secrets: [['GMAIL_CLIENT_ID','•••••••••••••'],['GMAIL_SECRET','•••••••••••••'],['OPENAI_API_KEY','sk-••••••••••••']],
+    workflow: `<div class="wf-multi"><div class="wf-node">Type #email</div><div class="wf-node">Type @email</div></div><div class="wf-arrow">→</div><div class="wf-node">Trigger gmail account</div><div class="wf-arrow">→</div><div class="wf-node">Add sender email</div><div class="wf-arrow">→</div><div class="wf-node">Add message in chat</div><div class="wf-arrow">→</div><div class="wf-node">Click on send</div>`,
+  },
+  'github-pr': {
+    name: 'GitHub PR Reviewer',
+    desc: 'Reviews pull requests, flags regressions, and posts structured Slack summaries.',
+    icon: '🐙',
+    tags: ['GitHub', 'Slack', 'Jira'],
+    updated: '2nd May 2025',
+    overview: 'The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">pr_watcher</code> listens for new pull requests via GitHub webhook. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">diff_analyzer</code> checks for risky patterns and coverage regressions. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">review_writer</code> drafts inline comments and a summary. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">notifier</code> posts the digest to the designated Slack channel.',
+    spec: `Agent: GitHub PR Reviewer\nVersion: 2.0.1\n\n## Purpose\nAutomatically reviews pull requests and posts Slack summaries.\n\n## Triggers\n- GitHub webhook: pull_request opened or synchronize\n\n## Skills\n- github.read_diff: Fetch and parse the PR diff\n- github.post_review: Post inline comments and approval status\n- slack.post: Send summary to #eng-reviews channel\n- jira.link: Cross-reference ticket number from branch name\n\n## Output\nGitHub review comments, Slack thread with summary, optional Jira status update.`,
+    secrets: [['GITHUB_APP_TOKEN','ghs-••••••••••••'],['SLACK_BOT_TOKEN','xoxb-••••••••••••'],['JIRA_API_KEY','•••••••••••••'],['OPENAI_API_KEY','sk-••••••••••••']],
+    workflow: `<div class="wf-node">PR opened / updated</div><div class="wf-arrow">→</div><div class="wf-node">Fetch diff</div><div class="wf-arrow">→</div><div class="wf-node">Analyze patterns</div><div class="wf-arrow">→</div><div class="wf-node">Draft review</div><div class="wf-arrow">→</div><div class="wf-node">Post to GitHub + Slack</div>`,
+  },
+  'data-pipeline': {
+    name: 'Data Pipeline Agent',
+    desc: 'Monitors ETL jobs, detects anomalies, and alerts on data freshness SLAs.',
+    icon: '📊',
+    tags: ['BigQuery', 'S3', 'dbt'],
+    updated: '28th April 2025',
+    overview: 'The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">pipeline_monitor</code> polls dbt Cloud for run statuses every 15 minutes. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">anomaly_detector</code> checks row counts and null rates against baselines. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">sla_checker</code> flags tables that miss freshness windows. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">alerter</code> fires PagerDuty or Slack messages based on severity.',
+    spec: `Agent: Data Pipeline Agent\nVersion: 1.0.4\n\n## Purpose\nMonitor ETL jobs and alert on data quality issues.\n\n## Triggers\n- Cron: every 15 minutes\n- Webhook: dbt Cloud run completion\n\n## Skills\n- dbt.get_run_status: Fetch latest run results\n- bigquery.query: Run freshness and anomaly checks\n- s3.list: Verify landing zone file counts\n- pagerduty.alert: Fire P1/P2 incidents\n- slack.post: Post warnings to #data-alerts\n\n## Output\nPagerDuty incidents for critical failures, Slack messages for warnings.`,
+    secrets: [['DBT_CLOUD_API_KEY','•••••••••••••'],['BIGQUERY_SA_JSON','{ "type": "service_acc••• }'],['S3_ACCESS_KEY','AKIA••••••••••••'],['PAGERDUTY_TOKEN','•••••••••••••']],
+    workflow: `<div class="wf-node">Cron / webhook</div><div class="wf-arrow">→</div><div class="wf-node">Check dbt runs</div><div class="wf-arrow">→</div><div class="wf-node">Anomaly scan</div><div class="wf-arrow">→</div><div class="wf-node">SLA check</div><div class="wf-arrow">→</div><div class="wf-node">Alert PD / Slack</div>`,
+  },
+  'customer-support': {
+    name: 'Customer Support Bot',
+    desc: 'Triages Zendesk tickets, drafts replies, and escalates VIP issues instantly.',
+    icon: '💬',
+    tags: ['Zendesk', 'Slack', 'Notion'],
+    updated: '30th April 2025',
+    overview: 'The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">ticket_reader</code> ingests new Zendesk tickets and extracts topic and urgency. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">kb_search</code> queries the Notion knowledge base for matching answers. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">reply_composer</code> drafts a response using the found context. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">escalator</code> pings #support-vip in Slack if the customer tier is Enterprise.',
+    spec: `Agent: Customer Support Bot\nVersion: 3.1.0\n\n## Purpose\nAutomate first-response triage and reply drafting for support tickets.\n\n## Triggers\n- Zendesk webhook: ticket.created\n- Zendesk webhook: ticket.updated (status = open)\n\n## Skills\n- zendesk.read: Fetch ticket content and customer metadata\n- notion.search: Query the help center knowledge base\n- zendesk.reply: Post draft reply as internal note\n- slack.post: Ping #support-vip for Enterprise accounts\n\n## Output\nZendesk internal note with suggested reply, optional Slack VIP alert.`,
+    secrets: [['ZENDESK_API_TOKEN','•••••••••••••'],['NOTION_INTEGRATION_KEY','secret_••••••••••••'],['SLACK_BOT_TOKEN','xoxb-••••••••••••'],['OPENAI_API_KEY','sk-••••••••••••']],
+    workflow: `<div class="wf-node">Ticket created</div><div class="wf-arrow">→</div><div class="wf-node">Classify topic</div><div class="wf-arrow">→</div><div class="wf-node">Search knowledge base</div><div class="wf-arrow">→</div><div class="wf-node">Draft reply</div><div class="wf-arrow">→</div><div class="wf-node">Escalate if VIP</div>`,
+  },
+  'slack-summary': {
+    name: 'Slack Summary Agent',
+    desc: 'Reads busy channels at end-of-day and delivers a concise digest to your DMs.',
+    icon: '🔔',
+    tags: ['Slack', 'Email'],
+    updated: '1st May 2025',
+    overview: 'The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">channel_reader</code> fetches the last 8 hours of messages from configured channels. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">topic_clusterer</code> groups threads by subject and importance. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">summarizer</code> writes a 3-bullet digest per channel. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">delivery</code> skill sends the digest via Slack DM or email at 6 PM.',
+    spec: `Agent: Slack Summary Agent\nVersion: 1.1.2\n\n## Purpose\nSummarize active Slack channels and deliver end-of-day digests.\n\n## Triggers\n- Cron: weekdays at 18:00 in user timezone\n\n## Skills\n- slack.read_history: Fetch messages from configured channels\n- slack.dm: Send digest to each subscriber\n- email.send: Optional email delivery for out-of-office users\n\n## Configuration\n- channels: ["#engineering", "#product", "#general"]\n- max_bullets_per_channel: 3\n\n## Output\nSlack DM digest and optional email summary.`,
+    secrets: [['SLACK_BOT_TOKEN','xoxb-••••••••••••'],['SLACK_USER_TOKEN','xoxp-••••••••••••'],['SENDGRID_API_KEY','SG.••••••••••••']],
+    workflow: `<div class="wf-node">Cron 18:00</div><div class="wf-arrow">→</div><div class="wf-node">Fetch channels</div><div class="wf-arrow">→</div><div class="wf-node">Cluster topics</div><div class="wf-arrow">→</div><div class="wf-node">Write summary</div><div class="wf-arrow">→</div><div class="wf-node">Send DM / email</div>`,
+  },
+  'acme-analysis': {
+    name: 'ACME Analysis Agent',
+    desc: 'Analyzes structured sales data and produces actionable insights for the team.',
+    icon: '🔗',
+    tags: ['HTTP', 'Analytics', 'Sales'],
+    updated: '4th May 2025',
+    overview: 'The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">data_fetcher</code> calls the ACME API to retrieve the latest sales records. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">trend_analyzer</code> identifies week-over-week patterns and outliers. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">insight_writer</code> generates a narrative summary with key takeaways. Results are returned as a structured JSON payload to the calling system.',
+    spec: `Agent: ACME Analysis Agent\nVersion: 1.0.0\n\n## Purpose\nAnalyze ACME sales data and return insights via HTTP.\n\n## Triggers\n- HTTP POST /run with { "period": "week" | "month" }\n\n## Skills\n- acme_api.fetch: Retrieve sales records for the given period\n- analytics.trend: Identify growth rates and anomalies\n- report.generate: Write narrative summary\n\n## Authentication\nAPI key required in Authorization header.\n\n## Output\n{ "summary": "...", "trends": [...], "alerts": [...] }`,
+    secrets: [['ACME_API_KEY','•••••••••••••'],['ACME_ORG_ID','org-••••••••••••'],['OPENAI_API_KEY','sk-••••••••••••']],
+    workflow: `<div class="wf-node">HTTP Request</div><div class="wf-arrow">→</div><div class="wf-node">Authenticate</div><div class="wf-arrow">→</div><div class="wf-node">Fetch ACME data</div><div class="wf-arrow">→</div><div class="wf-node">Analyze trends</div><div class="wf-arrow">→</div><div class="wf-node">Return insights</div>`,
+  },
+  'support-triage': {
+    name: 'Support Triage Agent',
+    desc: 'Monitors Slack #support, summarizes urgent issues, and creates Linear tickets automatically.',
+    icon: '⚡',
+    tags: ['Slack', 'Linear', 'AI'],
+    updated: '4th May 2025',
+    overview: 'The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">slack_listener</code> watches the #support channel for new messages. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">urgency_classifier</code> scores each message P1–P3 by impact and tone. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">issue_writer</code> drafts a structured Linear ticket with steps to reproduce. The <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:13px">notifier</code> tags the on-call engineer and posts a confirmation thread.',
+    spec: `Agent: Support Triage Agent\nVersion: 1.0.0\n\n## Purpose\nAuto-triage Slack support messages into Linear tickets.\n\n## Triggers\n- Slack event: message posted in #support channel\n\n## Skills\n- slack.read: Monitor channel for new messages\n- classifier.urgency: Score P1/P2/P3 based on content\n- linear.create_issue: Open ticket with title, body, and assignee\n- slack.reply: Post ticket link back in thread\n\n## Output\nLinear ticket and Slack thread reply with ticket URL.`,
+    secrets: [['SLACK_BOT_TOKEN','xoxb-••••••••••••'],['LINEAR_API_KEY','lin_api_••••••••••••'],['OPENAI_API_KEY','sk-••••••••••••']],
+    workflow: `<div class="wf-node">Slack #support</div><div class="wf-arrow">→</div><div class="wf-node">Triage &amp; classify</div><div class="wf-arrow">→</div><div class="wf-node">Summarize issue</div><div class="wf-arrow">→</div><div class="wf-node">Create Linear ticket</div><div class="wf-arrow">→</div><div class="wf-node">Reply in thread</div>`,
+  },
+};
+
+const BP_KEY = {
+  'Email Outreach Agent': 'email-outreach',
+  'GitHub PR Reviewer':   'github-pr',
+  'Data Pipeline Agent':  'data-pipeline',
+  'Customer Support Bot': 'customer-support',
+  'Slack Summary Agent':  'slack-summary',
+};
+
+let currentAgent = AGENTS['email-outreach'];
+
+function populateDashboard(key) {
+  const a = AGENTS[key] || AGENTS['email-outreach'];
+  currentAgent = a;
+  document.getElementById('dashIcon').textContent = a.icon;
+  document.getElementById('dashName').textContent = a.name;
+  document.getElementById('dashDesc').textContent = a.desc;
+  document.getElementById('dashTags').innerHTML =
+    a.tags.map(t => `<span class="dtag">${t}</span>`).join('') +
+    `<span class="dash-updated">Last updated ${a.updated}</span>`;
+  document.getElementById('dashOverview').innerHTML = a.overview;
+  document.getElementById('wfGraph').innerHTML = a.workflow;
+  document.getElementById('dashSecrets').innerHTML =
+    a.secrets.map(([k,v]) => `<div class="secret-row"><span class="sk">${k}</span><span class="sv">${v}</span></div>`).join('');
+  document.getElementById('pp1Name').textContent = a.name;
+  document.getElementById('pp1Desc').textContent = a.desc;
+}
+
+// ─── DROPDOWN ────────────────────────────────────────────────────
+function toggleDropdown(e) {
+  e.stopPropagation();
+  document.getElementById('agentDropdown').classList.toggle('open');
+}
+document.addEventListener('click', function() {
+  const m = document.getElementById('agentDropdown');
+  if (m) m.classList.remove('open');
+});
+
+// ─── EDIT AGENT OVERLAY ──────────────────────────────────────────
+function openEditAgent() {
+  document.getElementById('agentDropdown').classList.remove('open');
+  document.getElementById('eaName').value = currentAgent.name;
+  document.getElementById('eaDesc').value = currentAgent.desc;
+  document.getElementById('eaChips').innerHTML = currentAgent.tags.map(t =>
+    `<div class="ea-chip">${t} <span class="ea-chip-x">✕</span></div>`
+  ).join('');
+  document.getElementById('editAgentOverlay').classList.add('open');
+}
+function closeEditAgent() {
+  document.getElementById('editAgentOverlay').classList.remove('open');
+}
+
+// ─── EDIT SPEC PANEL ─────────────────────────────────────────────
+function openEditSpec() {
+  document.getElementById('agentDropdown').classList.remove('open');
+  document.getElementById('espEditor').value = currentAgent.spec;
+  document.getElementById('editSpecPanel').classList.add('open');
+}
+function closeEditSpec() {
+  document.getElementById('editSpecPanel').classList.remove('open');
+}
+
+// ─── GENERATE FROM SPEC ──────────────────────────────────────────
+function doGenerate() {
+  closeEditSpec();
+  setTimeout(() => {
+    document.getElementById('progressPanel').classList.add('open');
+  }, 320);
+}
+
+// ─── PROGRESS LOGS ───────────────────────────────────────────────
+function closeProgressLogs() {
+  document.getElementById('progressPanel').classList.remove('open');
+}
+
+// ─── Init: path A selected by default ────────────────────────────
+currentPath = 'a';
+selectedBp = { name: 'Email Outreach Agent', icon: '📧', bg: 'rgba(59,130,246,.15)' };
+</script>
+</body>
+</html>
